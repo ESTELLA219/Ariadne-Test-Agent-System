@@ -1,0 +1,13 @@
+{
+  "name": "testing-agent-poc3",
+  "private": true,
+  "scripts": {
+    "setup:node": "npm install",
+    "install:browsers": "playwright install chromium",
+    "runner:check": "playwright --version",
+    "auth:setup": "playwright test --config playwright.auth.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.61.1"
+  }
+}
