@@ -1,15 +1,41 @@
 # Testing Agent：Playwright UI 测试引擎
 
+> 自愈式 UI/API 自动化测试 Agent：Planner 探路、Generator 生成 Action DSL 与 Playwright TS、Runner 验证、Healer 自愈恢复，MCP 对接外部测试平台，支持多 Provider 故障切换。  
+> Self-healing UI/API testing agent: plan → generate → run → heal, MCP-integrated, with provider failover.
+
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Playwright](https://img.shields.io/badge/Playwright-E2E-2EAD33?logo=playwright&logoColor=white)](https://playwright.dev/)
+[![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+
 > 文档与代码同步日期：2026-08-12。
 
 本仓库实现固定 Agent 层，负责测试计划、代码生成、浏览器执行和自动恢复。外部 `agentic-test-platform` 负责持久化项目、环境、账号、用例、版本、运行记录和报告。
 
+## 核心特性
+
+- **全自动编排**：Architect 拆分宽泛需求 → Planner 探索 → Generator 生成 → Runner 确定性执行，最终 PASS/FAIL 以 Runner 为准。
+- **自愈闭环**：失败后自动归因（Triage），只选择一个恢复所有者（Planner / Generator / Healer），持续恢复直到 Local PASS 或明确阻塞，拒绝重复候选。
+- **Provider 故障切换**：`openai` / `openai_http` / `deepseek` 任一故障时同阶段自动 Failover，不重启页面探索。
+- **MCP 外部平台集成**：作为带 Bearer Token 的 Streamable HTTP MCP Server 供测试平台批量调用，子任务结果增量发布。
+- **敏感信息脱敏**：面向测试人员的失败摘要自动脱敏为可执行的中文报告。
+- **API 测试独立通道**：API Parser → API Planner → Karate Generator → 平台原生 Runner。
+
 ## 主流程
 
-```text
-平台测试用例
-    ↓
-Planner → Generator → Local Runner → Triage → 唯一 Recovery Owner → Local Runner → Platform Run/Report
+```mermaid
+flowchart LR
+    A[平台测试用例] --> B[Architect<br/>需求拆分]
+    B --> C[Planner<br/>探索页面与计划]
+    C --> D[Generator<br/>Action DSL + Playwright TS]
+    D --> E[Local Runner<br/>确定性执行]
+    E -->|PASS| G[Platform Run / Report]
+    E -->|FAIL| F[Triage<br/>自动归因]
+    F -->|Planner 恢复| C
+    F -->|Generator 恢复| D
+    F -->|Healer 修复| H[Healer<br/>证据修复]
+    H --> E
+    F -->|明确阻塞| I[停止并报告]
 ```
 
 | 阶段 | 作用 |
@@ -131,7 +157,18 @@ REMOTE_AGENT_ALLOW_INSECURE_HTTP=false
   "cases": [{"platform_case_id": "case-id"}],
   "browser_headless": true,
   "stop_on_failure": false
-}
+}项目结构
+
+```text
+agent/              Agent 层实现（编排、计划、生成、执行、恢复、MCP 服务）
+tests/              Playwright helper 与 helper 行为测试
+docs/               架构、部署与运行契约文档
+scripts/            MCP 平台冒烟脚本
+app.py              Streamlit 调试工作台
+run_*.bat           Windows 启动脚本
+```
+
+## 
 ```
 
 工具会立即返回 `job_id`。平台持续调用：
@@ -155,6 +192,17 @@ python scripts/mcp_platform_smoke.py smoke
 
 ```powershell
 python -m pytest -q agent
+```
+
+## 项目结构
+
+```text
+agent/              Agent 层实现（编排、计划、生成、执行、恢复、MCP 服务）
+tests/              Playwright helper 与 helper 行为测试
+docs/               架构、部署与运行契约文档
+scripts/            MCP 平台冒烟脚本
+app.py              Streamlit 调试工作台
+run_*.bat           Windows 启动脚本
 ```
 
 ## 进一步阅读
